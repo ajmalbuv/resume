@@ -89,8 +89,8 @@
 // Leave empty `()` or `none` to hide languages automatically across all templates.
 #let languages = (
   (name: "Malayalam", level: "Native"),
-  (name: "English",   level: "Full Professional"),
-  (name: "Hindi",     level: "Conversational"),
+  (name: "English", level: "Full Professional"),
+  (name: "Hindi", level: "Conversational"),
 )
 
 // --- Personal / Identity Details (Optional) ---

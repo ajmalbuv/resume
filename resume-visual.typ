@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 // Visual Editorial Sidebar Resume (Single-File Edition)
 // Reuses shared content from `lib/data.typ` and SVG icons from `lib/icons.typ`.
 // Compile:
@@ -15,6 +15,9 @@
 #let config = (
   // Media & Header
   photo-path: "lib/photo.jpeg", // Set to `none` to hide avatar cleanly
+  photo-size: 3.45cm,
+  photo-scale: 1.08, // Zoom factor for circular medallion crop
+  photo-offset: (x: 0pt, y: -6.5pt), // Keeps crown unclipped while centering eyes optically
   titlecase-name: true, // Convert "AJMAL BASHEER" -> "Ajmal Basheer"
   stack-name: true, // Split multi-word name onto two bold lines
 
@@ -22,7 +25,7 @@
   section-order: ("about", "experience", "projects", "education"),
   max-exp-items: none, // `none` = show all bullets; or set integer (e.g. 4)
   max-proj-items: none, // `none` = show all bullets; or set integer (e.g. 3)
-  skills-style: "pills", // "pills" (modern tags) or "list" (compact bullet rows)
+  skills-style: "inline", // "inline" (editorial text), "pills" (tag chips), or "list" (compact bullet rows)
   show-details: true, // Renders DOB, License, Passport, etc. if present in data.typ
 
   // Optional inline personal details override (merged with `details` & `personal` in data.typ)
@@ -186,6 +189,16 @@
     }
   }
   out
+}
+
+// Extract trimmed skill strings from an array, content block, or comma-separated string
+#let extract-skill-tags(val) = {
+  if val == none { return () }
+  if type(val) == array {
+    val.map(x => content-to-str(x).trim()).filter(t => t != "")
+  } else {
+    content-to-str(val).split(",").map(t => t.trim()).filter(t => t != "")
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -359,6 +372,14 @@
   )
 }
 
+// Inline Editorial Skill List (keeps individual multi-word skills like "CI/CD Pipelines" intact across wraps)
+#let skill-inline-list(tags) = {
+  set par(leading: 0.46em, justify: false)
+  text(size: 7.9pt, weight: "regular", fill: config.text-primary)[
+    #tags.map(t => if t.len() <= 30 { box[#t] } else { [#t] }).join(", ")
+  ]
+}
+
 // Date Pill Badge
 #let date-pill(date-str) = {
   box(
@@ -451,9 +472,9 @@
                   [
                     #let title-text = text(
                       font: config.header-font,
-                       size: 9.5pt,
-                       weight: "bold",
-                       fill: config.accent-dark,
+                      size: 9.5pt,
+                      weight: "bold",
+                      fill: config.accent-dark,
                     )[#itm.title]
 
                     #if itm.at("url", default: none) != none and itm.url != "" [
@@ -481,8 +502,8 @@
                     if sub != none and sub != "" [
                       #text(
                         size: 8.3pt,
-                       weight: "semibold",
-                       fill: config.accent-warm,
+                        weight: "semibold",
+                        fill: config.accent-warm,
                       )[#sub]
                     ],
                     if loc != none and loc != "" [
@@ -539,22 +560,35 @@
   [
     // 1. Studio Avatar Medallion
     #if config.photo-path != none [
+      #let photo-inset = 3pt
+      #let inner-d = config.photo-size - 2 * photo-inset
       #v(1.5mm)
       #align(center)[
         #box(
-          width: 3.45cm,
-          height: 3.45cm,
+          width: config.photo-size,
+          height: config.photo-size,
           radius: 50%,
           stroke: 1.8pt + config.accent-dark,
           fill: white,
-          inset: 3pt,
+          inset: photo-inset,
           box(
             width: 100%,
             height: 100%,
             radius: 50%,
             stroke: 0.5pt + config.border-subtle,
+            fill: white,
             clip: true,
-            image(config.photo-path, width: 100%, height: 100%, fit: "cover"),
+            // Unconstrained vertical block prevents Typst from shrinking portrait height to `inner-d`
+            place(
+              top + center,
+              dx: config.photo-offset.x,
+              dy: config.photo-offset.y,
+              block(
+                width: inner-d * config.photo-scale,
+                height: 10cm,
+                image(config.photo-path, width: 100%),
+              ),
+            ),
           ),
         )
       ]
@@ -592,50 +626,61 @@
     }
     #stack(dir: ttb, spacing: 6pt, ..c-items)
 
-    // 3. Skills Section (Categorized Pills or Compact List)
+    // 3. Skills Section ("inline" editorial text, "pills" chips, or "list" rows)
+    #let render-skill-tags(tags) = {
+      if config.skills-style == "inline" [
+        #skill-inline-list(tags)
+      ] else [
+        #par(leading: 0.44em, justify: false)[
+          #for (j, tag) in tags.enumerate() [
+            #skill-pill(tag)#if j < tags.len() - 1 { h(3pt) }
+          ]
+        ]
+      ]
+    }
     #if skills != none and skills.len() > 0 [
-      #section-header("skills", "Skills", rule: true, in-sidebar: true)
-      #if config.skills-style == "pills" [
+      #if config.skills-style in ("inline", "pills") [
         #if type(skills) == dictionary [
-          #for (i, (cat, val)) in skills.pairs().enumerate() [
-            #let tags = if type(val) == array {
-              val.map(x => content-to-str(x).trim()).filter(t => t != "")
-            } else {
-              content-to-str(val).split(",").map(t => t.trim()).filter(t => t != "")
-            }
-            #block(below: if i == skills.len() - 1 { 0pt } else { 7pt })[
-              #stack(
-                dir: ttb,
-                spacing: 3pt,
-                text(
-                  size: 6.4pt,
-                  weight: "bold",
-                  fill: config.accent-warm,
-                  tracking: 0.35pt,
-                )[#upper(cat)],
-                par(leading: 0.44em, justify: false)[
-                  #for (j, tag) in tags.enumerate() [
-                    #skill-pill(tag)#if j < tags.len() - 1 { h(3pt) }
-                  ]
-                ],
-              )
+          #let groups = (
+            skills.pairs().map(((cat, val)) => (cat: cat, tags: extract-skill-tags(val))).filter(g => g.tags.len() > 0)
+          )
+          #if groups.len() > 0 [
+            #section-header("skills", "Skills", rule: true, in-sidebar: true)
+            #for (i, g) in groups.enumerate() [
+              #let is-last = (i == groups.len() - 1)
+              #let gap = if config.skills-style == "inline" { 6.5pt } else { 7pt }
+              #block(below: if is-last { 0pt } else { gap })[
+                #stack(
+                  dir: ttb,
+                  spacing: if config.skills-style == "inline" { 2.5pt } else { 3pt },
+                  text(
+                    size: 6.4pt,
+                    weight: "bold",
+                    fill: config.accent-warm,
+                    tracking: 0.35pt,
+                  )[#upper(g.cat)],
+                  render-skill-tags(g.tags),
+                )
+              ]
             ]
           ]
         ] else if type(skills) == array [
-          #par(leading: 0.44em, justify: false)[
-            #for (j, tag) in skills.enumerate() [
-              #skill-pill(content-to-str(tag))#if j < skills.len() - 1 { h(3pt) }
-            ]
+          #let tags = extract-skill-tags(skills)
+          #if tags.len() > 0 [
+            #section-header("skills", "Skills", rule: true, in-sidebar: true)
+            #render-skill-tags(tags)
           ]
         ]
       ] else [
+        #section-header("skills", "Skills", rule: true, in-sidebar: true)
         #set list(indent: 0pt, body-indent: 5pt, spacing: 3.5pt, marker: circle(
           radius: 1.3pt,
           fill: config.accent-warm,
         ))
         #if type(skills) == dictionary {
           for (cat, val) in skills {
-            list.item(text(size: 7.7pt)[*#cat:* #val])
+            let display = if type(val) == array { extract-skill-tags(val).join(", ") } else { val }
+            list.item(text(size: 7.7pt)[*#cat:* #display])
           }
         } else if type(skills) == array {
           for itm in skills {
@@ -666,11 +711,12 @@
           spacing: 5pt,
           ..resolved-langs.map(lang => grid(
             columns: (1fr, auto),
+            column-gutter: 6pt,
             align: (left + horizon, right + horizon),
             text(size: 7.9pt, weight: "semibold", fill: config.text-primary)[#lang.name],
             if lang.level != "" {
               box(
-                fill: config.date-pill-bg,
+                fill: white,
                 stroke: 0.4pt + config.border-subtle,
                 radius: 2.5pt,
                 inset: (x: 4pt, y: 1.6pt),
@@ -697,7 +743,7 @@
 #let render-about = {
   if summary != none and summary != "" and summary != [] [
     #section-header("user", "About Me", rule: true)
-    #text(size: 8.1pt, fill: config.text-primary)[
+    #text(size: 8.3pt, fill: config.text-primary)[
       #set par(justify: true, leading: 0.48em)
       #summary
     ]

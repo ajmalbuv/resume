@@ -308,9 +308,7 @@
 
   let norm-langs = normalize-languages(languages)
   let lang-row = if norm-langs.len() > 0 {
-    let lang-str = norm-langs
-      .map(l => if l.level != "" { l.name + " (" + l.level + ")" } else { l.name })
-      .join(" · ")
+    let lang-str = norm-langs.map(l => if l.level != "" { l.name + " (" + l.level + ")" } else { l.name }).join(" · ")
     ([*Languages*: #lang-str],)
   } else { () }
 
