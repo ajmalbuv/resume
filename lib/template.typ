@@ -8,6 +8,7 @@
   experience: (),
   projects: (),
   skills: (),
+  languages: (),
   photo: none,
   body-font: "Roboto",
   header-font: "Montserrat",
@@ -15,26 +16,76 @@
   body,
 ) = {
   // --- Theme Configuration ---
-  let size-margin = (x: 1.15cm, top: 0.9cm, bottom: 0.85cm)
+  let size-margin = (x: 1.1cm, top: 0.85cm, bottom: 0.8cm)
   let size-indent = 0.35cm
   let stroke-width = 0.5pt
 
   // Typography
-  let font-body = 10.5pt
-  let font-item = 9.9pt
-  let font-heading = 11pt
-  let font-name = if photo == none { 30pt } else { 25pt }
-  let font-contact = if photo == none { 10.2pt } else { 9.2pt }
+  // font-body: sets the global text baseline (summary, skills body copy)
+  // font-item: used for all list bullets, subheadings, and project rows
+  // font-heading: section title caps (Experience, Education…)
+  let font-body = 10.2pt
+  let font-item = 9.7pt
+  let font-heading = 10.8pt
+  let font-name = if photo == none { 29pt } else { 24pt }
+  let font-contact = if photo == none { 10pt } else { 9pt }
 
-  // Spacing
+  // Spacing rationale:
+  // space-leading    — line-height within a paragraph / bullet body
+  // space-row-gutter — gap between title row and role/location row in subheadings
+  // space-list       — vertical gap between consecutive bullet points
+  // space-skills-stack — gap between skill category rows
   let space-leading = 0.52em
   let space-row-gutter = 3.5pt
-  let space-list = 4.6pt
-  let space-contact-stack = 2.5pt
+  let space-list = 4.8pt
+  let space-contact-stack = 3pt
   let space-project-stack = 3pt
-  let space-skills-stack = 4.2pt
+  let space-skills-stack = 4.5pt
 
   // --- Helpers ---
+  let _space-func = [ ].func()
+  let content-to-str(c) = {
+    if c == none { return "" }
+    if type(c) == str { return c }
+    if type(c) in (int, float) { return str(c) }
+    if type(c) != content { return "" }
+    if c.func() == _space-func { return " " }
+    if c.has("text") { return c.text }
+    if c.has("children") {
+      let s = c.children.map(content-to-str).join("")
+      return if s == none { "" } else { s }
+    }
+    if c.has("body") { return content-to-str(c.body) }
+    ""
+  }
+  let normalize-languages(langs) = {
+    if langs == none { return () }
+    let out = ()
+    if type(langs) == dictionary {
+      for (k, v) in langs {
+        let name = content-to-str(k).trim()
+        let level = content-to-str(v).trim()
+        if name != "" { out.push((name: name, level: level)) }
+      }
+    } else if type(langs) == array {
+      for item in langs {
+        if type(item) == dictionary {
+          let name = content-to-str(item.at("name", default: item.at("language", default: ""))).trim()
+          let level = content-to-str(item.at("level", default: item.at("proficiency", default: ""))).trim()
+          if name != "" { out.push((name: name, level: level)) }
+        } else {
+          let name = content-to-str(item).trim()
+          if name != "" { out.push((name: name, level: "")) }
+        }
+      }
+    } else {
+      for part in content-to-str(langs).split(",") {
+        let name = part.trim()
+        if name != "" { out.push((name: name, level: "")) }
+      }
+    }
+    out
+  }
   let format-date(d) = if d == none { "" } else { str(d).replace("--", "–") }
   let ensure-https(u) = {
     let s = str(u)
@@ -49,20 +100,20 @@
     margin: size-margin,
   )
   set text(font: body-font, size: font-body, fill: accent-color, hyphenate: false, fallback: true)
-  set par(justify: true, leading: space-leading, spacing: 0.55em)
-  set block(spacing: 0.55em)
+  set par(justify: true, leading: space-leading, spacing: 0.52em)
+  set block(spacing: 0.52em)
 
   // --- Styles ---
   show heading.where(level: 1): it => block(
     width: 100%,
     sticky: true,
-    above: 9pt,
+    above: 8pt,
     below: 4.5pt,
     [
       #set text(size: font-heading, weight: "bold")
       #stack(
         dir: ttb,
-        spacing: 2.5pt,
+        spacing: 3pt,
         smallcaps(it.body),
         line(length: 100%, stroke: stroke-width + accent-color),
       )
@@ -75,8 +126,8 @@
   let subheading(title, location, subtitle, date) = block(
     width: 100%,
     sticky: true,
-    above: 6pt,
-    below: 3pt,
+    above: 7pt,
+    below: 3.5pt,
     grid(
       columns: (1fr, auto),
       row-gutter: space-row-gutter,
@@ -91,8 +142,8 @@
   let project_item(title, tech, date, url: none) = block(
     width: 100%,
     sticky: true,
-    above: 6pt,
-    below: 3pt,
+    above: 7pt,
+    below: 3.5pt,
     grid(
       columns: (1fr, auto),
       row-gutter: space-row-gutter,
@@ -209,7 +260,7 @@
     ]
   }
 
-  v(2pt)
+  v(4pt)
 
   if summary != none and summary != "" and summary != [] {
     section("Summary")
@@ -247,14 +298,31 @@
     }
   }
 
-  if skills != none and skills.pairs().len() > 0 {
+  let skill-rows = if skills == none {
+    ()
+  } else if type(skills) == dictionary and skills.len() > 0 {
+    skills.pairs().map(((cat, val)) => [*#cat*: #val])
+  } else if type(skills) == array and skills.len() > 0 {
+    skills.map(val => [#val])
+  } else { () }
+
+  let norm-langs = normalize-languages(languages)
+  let lang-row = if norm-langs.len() > 0 {
+    let lang-str = norm-langs
+      .map(l => if l.level != "" { l.name + " (" + l.level + ")" } else { l.name })
+      .join(" · ")
+    ([*Languages*: #lang-str],)
+  } else { () }
+
+  if skill-rows.len() > 0 or lang-row.len() > 0 {
     section("Skills & Competencies")
     block(inset: (left: size-indent))[
       #set text(size: font-item)
       #stack(
         dir: ttb,
         spacing: space-skills-stack,
-        ..skills.pairs().map(((cat, val)) => [*#cat*: #val]),
+        ..skill-rows,
+        ..lang-row,
       )
     ]
   }

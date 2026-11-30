@@ -1,7 +1,7 @@
 // --- Personal Information ---
 #let personal = (
   name: "AJMAL BASHEER",
-  title: "Full-stack Developer",
+  title: "Software Engineer — Mobile & Backend",
   location: "Bengaluru, Karnataka",
   phone: "+91 9496444520",
   email: "ajmalbuv@gmail.com",
@@ -11,7 +11,7 @@
 )
 
 // --- Summary ---
-#let summary = [Flutter and full-stack developer with 1+ year of professional experience shipping cross-platform apps (Flutter, Firebase, REST APIs) and building Node/PostgreSQL SaaS backends. Focused on performance, clean architecture and production-ready deployments.]
+#let summary = [Mobile and backend software engineer with 1+ year of professional experience delivering cross-platform production apps (Flutter, Dart, Firebase) and scalable REST API backends (Node.js, Django, PostgreSQL). Shipped the official app for one of Asia's largest fintech conferences (80,000+ attendees). Focused on clean architecture, performance optimization, and end-to-end production deployments.]
 
 // --- Education ---
 #let education = (
@@ -34,28 +34,25 @@
   (
     company: "ETAYA INNOVATIONS Pvt Ltd",
     location: "Bengaluru, Karnataka",
-    role: "Flutter Developer",
-    date: "Nov 2024 -- Present",
+    role: "Software Engineer — Mobile (Flutter)",
+    date: "Nov 2024 -- July 2026",
     items: (
-      [*Cross-Platform App Delivery:* Developing and maintaining production mobile applications for Android and iOS using Flutter and Dart.],
-      [*Flutter App Development:* Designed and built scalable, high-performance mobile applications, implementing clean architecture, provider-based state management, and custom UI components.],
-      [*Backend Integration and API Handling:* Integrated RESTful APIs and Firebase services for real-time data synchronization, authentication, push notifications, and secure cloud storage.],
-      [*Performance Optimization:* Improved app efficiency by optimizing widget rebuilds, implementing lazy loading, and reducing API call overhead, resulting in smoother UI interactions and faster load times.],
-      [*Testing and Debugging:* Conducted automated and manual testing using Flutter's testing framework and Firebase Crashlytics to identify and resolve UI inconsistencies, crashes, and performance bottlenecks.],
-      [*Agile Development and Collaboration:* Worked in an Agile environment, participating in sprint planning, peer code reviews, and cross-functional team collaborations to deliver feature-rich applications on time.],
+      [*High-Scale Event App (Android & iOS):* Led end-to-end Flutter development of the official companion app for one of Asia's largest fintech conferences (80,000+ attendees, 100+ countries, 350+ sessions, Mumbai). Delivered real-time session scheduling, speaker profiles, push notifications, and venue navigation at conference scale.],
+      [*Cross-Platform Mobile Engineering:* Engineered production-grade Flutter/Dart applications for Android and iOS, applying clean architecture (feature-first layering), Provider-based state management, and responsive custom UI components.],
+      [*Firebase & REST API Integration:* Integrated Firebase Auth, Firestore, Cloud Messaging (FCM), and Crashlytics alongside RESTful APIs for real-time data sync, secure authentication, and actionable crash reporting.],
+      [*Performance Engineering:* Reduced widget rebuild overhead via selective Consumer scoping and const constructors; implemented lazy list loading and request debouncing, achieving measurably smoother frame rates and faster cold-start times.],
+      [*Quality & Release Engineering:* Maintained test coverage with Flutter unit and widget tests; monitored production stability via Crashlytics dashboards and managed Play Store / App Store release cycles.],
     ),
   ),
   (
     company: "WIMD Technologies Pvt Ltd",
     location: "Bengaluru, Karnataka",
-    role: "Software Engineer Intern",
+    role: "Backend Engineer Intern",
     date: "May 2024 -- June 2024",
     items: (
-      [*Backend Engineering Internship:* Gained hands-on experience with industry-standard backend tools and real-world software development workflows.],
-      [*API Development:* Designed and implemented RESTful APIs using Node.js with JWT authentication and role-based access control to ensure secure data exchange.],
-      [*Database Optimization:* Assisted in designing and indexing MongoDB databases, improving query performance and data retrieval efficiency.],
-      [*API Testing & Debugging:* Automated and executed API tests using Postman, identifying and resolving issues across CRUD operations.],
-      [*Collaborative Development:* Engaged in code reviews and debugging, enhancing system stability and API/database integration.],
+      [*REST API Development:* Designed and shipped RESTful APIs in Node.js with JWT-based authentication and role-based access control (RBAC), enabling secure, scoped data exchange across client applications.],
+      [*Database Design & Indexing:* Modelled and indexed MongoDB collections to support efficient query patterns; improved average query response time through targeted index strategy.],
+      [*API Testing & Quality:* Authored and executed automated API test suites in Postman across full CRUD lifecycles; identified and resolved integration defects before production handoff.],
     ),
   ),
 )
@@ -78,19 +75,22 @@
 
 // --- Skills ---
 #let skills = (
-  "Full Stack Development": [Python, Django, JavaScript, React.js, Node.js, REST APIs],
-  "Mobile & UI Development": [Flutter, Dart, HTML5, Next.js, React, Angular],
+  "Full Stack Development": [Python, Django, JavaScript, Node.js, REST APIs],
+  "Mobile & UI Development": [Flutter, Dart, HTML5, Next.js, React],
   "Databases & Cloud": [PostgreSQL, MongoDB, Firebase, Oracle Cloud],
   "DevOps & Deployment": [Docker, Git, Vercel, Ubuntu VPS, CI/CD Pipelines],
-  "Testing & Debugging": [Postman, Crashlytics, Quality Assurance, UI Testing],
+  "Testing & Debugging": [Postman, Crashlytics, Flutter Test, UI Testing],
   "Performance & Optimization": [API Optimization, Query Performance Tuning],
 )
 
 // --- Languages ---
+// Structured records: name (string) + level (e.g., Native · Full Professional · Professional Working · Conversational)
+// Rendered as a sidebar section in resume-visual.typ and as the last row in Skills & Competencies in classic templates.
+// Leave empty `()` or `none` to hide languages automatically across all templates.
 #let languages = (
-  "English",
-  "Malayalam",
-  "Hindi",
+  (name: "Malayalam", level: "Native"),
+  (name: "English",   level: "Full Professional"),
+  (name: "Hindi",     level: "Conversational"),
 )
 
 // --- Personal / Identity Details (Optional) ---

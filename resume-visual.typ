@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // Visual Editorial Sidebar Resume (Single-File Edition)
 // Reuses shared content from `lib/data.typ` and SVG icons from `lib/icons.typ`.
 // Compile:
@@ -57,9 +57,14 @@
 #let content-to-str(c) = {
   if c == none { return "" }
   if type(c) == str { return c }
+  if type(c) in (int, float) { return str(c) }
+  if type(c) != content { return "" }
   if c.func() == _space-func { return " " }
   if c.has("text") { return c.text }
-  if c.has("children") { return c.children.map(content-to-str).join("") }
+  if c.has("children") {
+    let s = c.children.map(content-to-str).join("")
+    return if s == none { "" } else { s }
+  }
   if c.has("body") { return content-to-str(c.body) }
   ""
 }
@@ -153,6 +158,36 @@
   out
 }
 
+// Normalize languages from structured records, dicts, plain arrays, or comma-separated strings
+#let normalize-languages(langs) = {
+  if langs == none { return () }
+  let out = ()
+  if type(langs) == dictionary {
+    for (k, v) in langs {
+      let name = content-to-str(k).trim()
+      let level = content-to-str(v).trim()
+      if name != "" { out.push((name: name, level: level)) }
+    }
+  } else if type(langs) == array {
+    for item in langs {
+      if type(item) == dictionary {
+        let name = content-to-str(item.at("name", default: item.at("language", default: ""))).trim()
+        let level = content-to-str(item.at("level", default: item.at("proficiency", default: ""))).trim()
+        if name != "" { out.push((name: name, level: level)) }
+      } else {
+        let name = content-to-str(item).trim()
+        if name != "" { out.push((name: name, level: "")) }
+      }
+    }
+  } else {
+    for part in content-to-str(langs).split(",") {
+      let name = part.trim()
+      if name != "" { out.push((name: name, level: "")) }
+    }
+  }
+  out
+}
+
 // ----------------------------------------------------------------------------
 // 3. PAGE SETUP & FULL-BLEED BACKGROUND
 // ----------------------------------------------------------------------------
@@ -218,13 +253,13 @@
 
 #set text(
   font: config.body-font,
-  size: 8.1pt,
+  size: 8.3pt,
   fill: config.text-primary,
   hyphenate: false,
   fallback: true,
 )
-#set par(justify: false, leading: 0.48em, spacing: 0.45em)
-#set block(spacing: 0.45em)
+#set par(justify: false, leading: 0.50em, spacing: 0.48em)
+#set block(spacing: 0.48em)
 
 // ----------------------------------------------------------------------------
 // 4. UI COMPONENTS
@@ -232,15 +267,15 @@
 
 // Section Header: dark rounded badge + geometric title + optional subtle hairline
 #let section-header(icon-name, title, rule: true, in-sidebar: false) = {
-  let badge-size = if in-sidebar { 15pt } else { 16.5pt }
+  let badge-size = if in-sidebar { 15pt } else { 17pt }
   let icon-size = if in-sidebar { 8.5pt } else { 9.5pt }
-  let font-size = if in-sidebar { 9.8pt } else { 10.6pt }
+  let font-size = if in-sidebar { 9.8pt } else { 11pt }
 
   block(
     width: 100%,
     sticky: true,
-    above: if in-sidebar { 6.5pt } else { 7.5pt },
-    below: if in-sidebar { 4pt } else { 4.5pt },
+    above: if in-sidebar { 7pt } else { 9pt },
+    below: if in-sidebar { 4.5pt } else { 5.5pt },
     grid(
       columns: if rule { (auto, 1fr) } else { (auto,) },
       column-gutter: 6.5pt,
@@ -319,7 +354,7 @@
     fill: white,
     stroke: 0.45pt + config.border-subtle,
     radius: 2.5pt,
-    inset: (x: 4.5pt, y: 2pt),
+    inset: (x: 4.5pt, y: 2.8pt),
     text(size: 6.9pt, weight: "medium", fill: config.text-primary)[#label],
   )
 }
@@ -360,7 +395,7 @@
 
           #block(
             width: 100%,
-            below: if is-last { 0pt } else { 7.5pt },
+            below: if is-last { 0pt } else { 9pt },
             [
               // Cleanly mask the rail stub above the very first dot
               #if i == 0 {
@@ -416,9 +451,9 @@
                   [
                     #let title-text = text(
                       font: config.header-font,
-                      size: 9pt,
-                      weight: "bold",
-                      fill: config.accent-dark,
+                       size: 9.5pt,
+                       weight: "bold",
+                       fill: config.accent-dark,
                     )[#itm.title]
 
                     #if itm.at("url", default: none) != none and itm.url != "" [
@@ -445,9 +480,9 @@
                     align: (left + horizon, right + horizon),
                     if sub != none and sub != "" [
                       #text(
-                        size: 8pt,
-                        weight: "semibold",
-                        fill: config.accent-warm,
+                        size: 8.3pt,
+                       weight: "semibold",
+                       fill: config.accent-warm,
                       )[#sub]
                     ],
                     if loc != none and loc != "" [
@@ -459,11 +494,11 @@
 
               // Bullet Items
               #if b-items.len() > 0 [
-                #v(3pt)
+                #v(5pt)
                 #set list(
                   indent: 0pt,
                   body-indent: 5pt,
-                  spacing: 2.3pt,
+                  spacing: 2.5pt,
                   marker: box(
                     inset: (top: 2.6pt),
                     circle(radius: 1.25pt, fill: config.accent-warm),
@@ -471,8 +506,8 @@
                 )
                 #for bullet in b-items [
                   #list.item(
-                    text(size: 7.75pt, fill: config.text-primary)[
-                      #set par(leading: 0.42em)
+                    text(size: 8pt, fill: config.text-primary)[
+                      #set par(leading: 0.44em)
                       #bullet
                     ],
                   )
@@ -555,20 +590,9 @@
     #if personal.at("website", default: none) != none {
       c-items.push(contact-row("globe", clean-url-label(personal.website), url: ensure-https(personal.website)))
     }
-    #stack(dir: ttb, spacing: 5pt, ..c-items)
+    #stack(dir: ttb, spacing: 6pt, ..c-items)
 
-    // 3. Optional Personal / Identity Details (DOB, License, Passport, Nationality...)
-    #let resolved-details = collect-details(personal, details, config.extra-details)
-    #if config.show-details and resolved-details.len() > 0 [
-      #section-header("id", "Personal Details", rule: true, in-sidebar: true)
-      #stack(
-        dir: ttb,
-        spacing: 5.5pt,
-        ..resolved-details.map(d => detail-row(d.icon, d.label, d.value)),
-      )
-    ]
-
-    // 4. Skills Section (Categorized Pills or Compact List)
+    // 3. Skills Section (Categorized Pills or Compact List)
     #if skills != none and skills.len() > 0 [
       #section-header("skills", "Skills", rule: true, in-sidebar: true)
       #if config.skills-style == "pills" [
@@ -621,25 +645,45 @@
       ]
     ]
 
+    // 4. Optional Personal / Identity Details (DOB, License, Passport, Nationality...)
+    #let resolved-details = collect-details(personal, details, config.extra-details)
+    #if config.show-details and resolved-details.len() > 0 [
+      #section-header("id", "Personal Details", rule: true, in-sidebar: true)
+      #stack(
+        dir: ttb,
+        spacing: 5.5pt,
+        ..resolved-details.map(d => detail-row(d.icon, d.label, d.value)),
+      )
+    ]
+
     // 5. Languages Section
-    #if languages != none and languages.len() > 0 [
+    #let resolved-langs = normalize-languages(languages)
+    #if resolved-langs.len() > 0 [
       #section-header("language", "Languages", rule: true, in-sidebar: true)
-      #if type(languages) == dictionary [
+      #if resolved-langs.any(l => l.level != "") [
         #stack(
           dir: ttb,
-          spacing: 3.5pt,
-          ..languages
-            .pairs()
-            .map(((lang, level)) => grid(
-              columns: (1fr, auto),
-              text(size: 7.9pt, weight: "medium", fill: config.text-primary)[#lang],
-              text(size: 7.3pt, fill: config.text-muted)[#level],
-            )),
+          spacing: 5pt,
+          ..resolved-langs.map(lang => grid(
+            columns: (1fr, auto),
+            align: (left + horizon, right + horizon),
+            text(size: 7.9pt, weight: "semibold", fill: config.text-primary)[#lang.name],
+            if lang.level != "" {
+              box(
+                fill: config.date-pill-bg,
+                stroke: 0.4pt + config.border-subtle,
+                radius: 2.5pt,
+                inset: (x: 4pt, y: 1.6pt),
+                text(size: 6.6pt, weight: "medium", fill: config.text-muted)[#lang.level],
+              )
+            },
+          )),
         )
       ] else [
+        // Plain array / no proficiency levels → compact pills
         #par(leading: 0.44em, justify: false)[
-          #for (j, lang) in languages.enumerate() [
-            #skill-pill(content-to-str(lang))#if j < languages.len() - 1 { h(3pt) }
+          #for (j, lang) in resolved-langs.enumerate() [
+            #skill-pill(lang.name)#if j < resolved-langs.len() - 1 { h(3pt) }
           ]
         ]
       ]
@@ -738,7 +782,7 @@
     #block(width: 100%, below: 2pt)[
       #stack(
         dir: ttb,
-        spacing: 6.5pt,
+        spacing: 7pt,
         block[
           #set text(font: config.header-font, weight: "bold", fill: config.accent-dark)
           #set par(leading: 0.38em)
