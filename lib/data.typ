@@ -102,6 +102,6 @@
   (label: "Nationality", value: "Indian", icon: "globe"),
   // (label: "Driving License", value: "KL-XX-XXXXXXXXXXX", icon: "license"),
   // (label: "Passport No.", value: "X0000000", icon: "passport"),
-  (label: "Visa Status", value: "Valid Transferable Iqama", icon: "id"),
+  (label: "Iqama Status", value: "Transferable (Valid)", icon: "id"),
 )
 
