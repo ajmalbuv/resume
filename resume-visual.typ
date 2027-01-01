@@ -8,6 +8,7 @@
 
 #import "lib/data.typ": details, education, experience, languages, personal, projects, skills, summary
 #import "lib/icons.typ": icon
+#import "lib/utils.typ": clean-url, content-to-str, ensure-https, format-date, has-text, normalize-languages
 
 // ----------------------------------------------------------------------------
 // 1. CONFIGURATION (Edit colors, layout, fonts, and toggles right here)
@@ -55,24 +56,6 @@
 // ----------------------------------------------------------------------------
 // 2. INTERNAL HELPERS
 // ----------------------------------------------------------------------------
-#let _space-func = [ ].func()
-
-#let content-to-str(c) = {
-  if c == none { return "" }
-  if type(c) == str { return c }
-  if type(c) in (int, float) { return str(c) }
-  if type(c) != content { return "" }
-  if c.func() == _space-func { return " " }
-  if c.has("text") { return c.text }
-  if c.has("children") {
-    let s = c.children.map(content-to-str).join("")
-    return if s == none { "" } else { s }
-  }
-  if c.has("body") { return content-to-str(c.body) }
-  ""
-}
-#let has-text(x) = content-to-str(x).trim() != ""
-
 #let to-title-case(s) = {
   s
     .split(" ")
@@ -82,19 +65,6 @@
       if cs.len() == 0 { "" } else { upper(cs.at(0)) + lower(cs.slice(1).join("")) }
     })
     .join(" ")
-}
-
-#let format-date(d) = {
-  if d == none { "" } else { str(d).replace("--", "–") }
-}
-
-#let ensure-https(u) = {
-  let s = str(u)
-  if s.starts-with("http://") or s.starts-with("https://") { s } else { "https://" + s }
-}
-
-#let clean-url-label(u) = {
-  str(u).replace("https://", "").replace("http://", "").trim("/", at: end)
 }
 
 // Collect optional identity/personal details seamlessly from both `personal` keys and `details`
@@ -163,36 +133,6 @@
   out
 }
 
-// Normalize languages from structured records, dicts, plain arrays, or comma-separated strings
-#let normalize-languages(langs) = {
-  if langs == none { return () }
-  let out = ()
-  if type(langs) == dictionary {
-    for (k, v) in langs {
-      let name = content-to-str(k).trim()
-      let level = content-to-str(v).trim()
-      if name != "" { out.push((name: name, level: level)) }
-    }
-  } else if type(langs) == array {
-    for item in langs {
-      if type(item) == dictionary {
-        let name = content-to-str(item.at("name", default: item.at("language", default: ""))).trim()
-        let level = content-to-str(item.at("level", default: item.at("proficiency", default: ""))).trim()
-        if name != "" { out.push((name: name, level: level)) }
-      } else {
-        let name = content-to-str(item).trim()
-        if name != "" { out.push((name: name, level: "")) }
-      }
-    }
-  } else {
-    for part in content-to-str(langs).split(",") {
-      let name = part.trim()
-      if name != "" { out.push((name: name, level: "")) }
-    }
-  }
-  out
-}
-
 // Extract trimmed skill strings from an array, content block, or comma-separated string
 #let extract-skill-tags(val) = {
   if val == none { return () }
@@ -210,8 +150,8 @@
 #let page-h = 297mm
 
 #set document(
-  title: personal.at("name", default: "Resume"),
-  author: personal.at("name", default: ""),
+  title: if has-text(personal.at("name", default: none)) { personal.name } else { "Resume" },
+  author: content-to-str(personal.at("name", default: "")).trim(),
 )
 
 #set page(
@@ -357,7 +297,7 @@
         weight: "bold",
         fill: config.text-muted,
         tracking: 0.45pt,
-      )[#upper(label)],
+      )[#upper(if type(label) in (str, content) { label } else { content-to-str(label) })],
       text(size: 7.9pt, weight: "medium", fill: config.text-primary)[#value],
     ),
   )
@@ -596,35 +536,39 @@
     ]
 
     // 2. Contact Section
-    #section-header("contact", "Contact", rule: true, in-sidebar: true)
-    #let c-items = ()
-    #if personal.at("phone", default: none) != none {
-      c-items.push(contact-row("phone", personal.phone, url: "tel:" + str(personal.phone).replace(" ", "")))
+    #let contact-items = ()
+    #if has-text(personal.at("phone", default: none)) {
+      let tel-uri = "tel:" + content-to-str(personal.phone).trim().replace(" ", "")
+      contact-items.push(contact-row("phone", personal.phone, url: tel-uri))
     }
-    #if personal.at("email", default: none) != none {
-      c-items.push(contact-row("mail", personal.email, url: "mailto:" + personal.email))
+    #if has-text(personal.at("email", default: none)) {
+      let mail-uri = "mailto:" + content-to-str(personal.email).trim()
+      contact-items.push(contact-row("mail", personal.email, url: mail-uri))
     }
-    #if personal.at("location", default: none) != none {
-      c-items.push(contact-row("location", personal.location))
+    #if has-text(personal.at("location", default: none)) {
+      contact-items.push(contact-row("location", personal.location))
     }
-    #if personal.at("linkedin", default: none) != none {
-      c-items.push(contact-row(
+    #if has-text(personal.at("linkedin", default: none)) {
+      contact-items.push(contact-row(
         "linkedin",
-        clean-url-label(personal.linkedin),
+        clean-url(personal.linkedin),
         url: ensure-https(personal.linkedin),
       ))
     }
-    #if personal.at("github", default: none) != none {
-      c-items.push(contact-row(
+    #if has-text(personal.at("github", default: none)) {
+      contact-items.push(contact-row(
         "github",
-        clean-url-label(personal.github),
+        clean-url(personal.github),
         url: ensure-https(personal.github),
       ))
     }
-    #if personal.at("website", default: none) != none {
-      c-items.push(contact-row("globe", clean-url-label(personal.website), url: ensure-https(personal.website)))
+    #if has-text(personal.at("website", default: none)) {
+      contact-items.push(contact-row("globe", clean-url(personal.website), url: ensure-https(personal.website)))
     }
-    #stack(dir: ttb, spacing: 6pt, ..c-items)
+    #if contact-items.len() > 0 [
+      #section-header("contact", "Contact", rule: true, in-sidebar: true)
+      #stack(dir: ttb, spacing: 6pt, ..contact-items)
+    ]
 
     // 3. Skills Section ("inline" editorial text, "pills" chips, or "list" rows)
     #let render-skill-tags(tags) = {
@@ -741,7 +685,7 @@
 // 6. MAIN COLUMN CONTENT
 // ----------------------------------------------------------------------------
 #let render-about = {
-  if summary != none and summary != "" and summary != [] [
+  if has-text(summary) [
     #section-header("user", "About Me", rule: true)
     #text(size: 8.3pt, fill: config.text-primary)[
       #set par(justify: true, leading: 0.48em)
@@ -821,8 +765,9 @@
   [
     // 1. Editorial Hero Name & Title
     #v(0.5mm)
-    #let raw-name = personal.at("name", default: "YOUR NAME")
-    #let disp-name = if config.titlecase-name { to-title-case(raw-name) } else { raw-name }
+    #let raw-name = personal.at("name", default: none)
+    #let name-str = if has-text(raw-name) { content-to-str(raw-name).trim() } else { "YOUR NAME" }
+    #let disp-name = if config.titlecase-name { to-title-case(name-str) } else { name-str }
     #let name-parts = disp-name.split(" ").filter(p => p != "")
 
     #block(width: 100%, below: 2pt)[
@@ -841,7 +786,7 @@
             #text(size: 24pt, tracking: -0.3pt)[#disp-name]
           ]
         ],
-        if personal.at("title", default: none) != none [
+        if has-text(personal.at("title", default: none)) [
           #text(
             font: config.header-font,
             size: 10pt,

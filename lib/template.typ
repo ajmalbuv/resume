@@ -1,5 +1,6 @@
 #import "icons.typ": icon
 #import "contact.typ": contact-item
+#import "utils.typ": clean-url, content-to-str, ensure-https, format-date, has-text, normalize-languages
 
 #let resume(
   personal: (),
@@ -43,60 +44,11 @@
   let space-project-stack = 3pt
   let space-skills-stack = 4.5pt
 
-  // --- Helpers ---
-  let _space-func = [ ].func()
-  let content-to-str(c) = {
-    if c == none { return "" }
-    if type(c) == str { return c }
-    if type(c) in (int, float) { return str(c) }
-    if type(c) != content { return "" }
-    if c.func() == _space-func { return " " }
-    if c.has("text") { return c.text }
-    if c.has("children") {
-      let s = c.children.map(content-to-str).join("")
-      return if s == none { "" } else { s }
-    }
-    if c.has("body") { return content-to-str(c.body) }
-    ""
-  }
-  let has-text(x) = content-to-str(x).trim() != ""
-  let normalize-languages(langs) = {
-    if langs == none { return () }
-    let out = ()
-    if type(langs) == dictionary {
-      for (k, v) in langs {
-        let name = content-to-str(k).trim()
-        let level = content-to-str(v).trim()
-        if name != "" { out.push((name: name, level: level)) }
-      }
-    } else if type(langs) == array {
-      for item in langs {
-        if type(item) == dictionary {
-          let name = content-to-str(item.at("name", default: item.at("language", default: ""))).trim()
-          let level = content-to-str(item.at("level", default: item.at("proficiency", default: ""))).trim()
-          if name != "" { out.push((name: name, level: level)) }
-        } else {
-          let name = content-to-str(item).trim()
-          if name != "" { out.push((name: name, level: "")) }
-        }
-      }
-    } else {
-      for part in content-to-str(langs).split(",") {
-        let name = part.trim()
-        if name != "" { out.push((name: name, level: "")) }
-      }
-    }
-    out
-  }
-  let format-date(d) = if d == none { "" } else { str(d).replace("--", "–") }
-  let ensure-https(u) = {
-    let s = str(u)
-    if s.starts-with("http://") or s.starts-with("https://") { s } else { "https://" + s }
-  }
-  let clean-url(u) = str(u).replace("https://", "").replace("http://", "").trim("/", at: end)
-
   // --- Page Setup ---
-  set document(title: personal.at("name", default: "Resume"), author: personal.at("name", default: ""))
+  set document(
+    title: if has-text(personal.at("name", default: none)) { personal.name } else { "Resume" },
+    author: content-to-str(personal.at("name", default: "")).trim(),
+  )
   set page(
     paper: "a4",
     margin: size-margin,
@@ -141,7 +93,7 @@
     ),
   )
 
-  let project_item(title, tech, date, url: none) = block(
+  let project-item(title, tech, date, url: none) = block(
     width: 100%,
     sticky: true,
     above: 7pt,
@@ -167,7 +119,7 @@
     ),
   )
 
-  let list_items(bodies) = {
+  let list-items(bodies) = {
     if bodies != none and bodies.len() > 0 {
       set list(indent: size-indent, marker: [–], spacing: space-list)
       for body in bodies {
@@ -177,24 +129,25 @@
   }
 
   // --- Header ---
-  let contact_items = ()
-  if personal.at("phone", default: none) != none {
-    let tel-uri = "tel:" + str(personal.phone).replace(" ", "")
-    contact_items.push(contact-item("phone", tel-uri, personal.phone, icon-size: 9pt))
+  let contact-items = ()
+  if has-text(personal.at("phone", default: none)) {
+    let tel-uri = "tel:" + content-to-str(personal.phone).trim().replace(" ", "")
+    contact-items.push(contact-item("phone", tel-uri, personal.phone, icon-size: 9pt))
   }
-  if personal.at("email", default: none) != none {
-    contact_items.push(contact-item("mail", "mailto:" + personal.email, personal.email, icon-size: 9pt))
+  if has-text(personal.at("email", default: none)) {
+    let mail-uri = "mailto:" + content-to-str(personal.email).trim()
+    contact-items.push(contact-item("mail", mail-uri, personal.email, icon-size: 9pt))
   }
-  if personal.at("linkedin", default: none) != none {
-    contact_items.push(contact-item(
+  if has-text(personal.at("linkedin", default: none)) {
+    contact-items.push(contact-item(
       "linkedin",
       ensure-https(personal.linkedin),
       clean-url(personal.linkedin),
       icon-size: 9pt,
     ))
   }
-  if personal.at("github", default: none) != none {
-    contact_items.push(contact-item(
+  if has-text(personal.at("github", default: none)) {
+    contact-items.push(contact-item(
       "github",
       ensure-https(personal.github),
       clean-url(personal.github),
@@ -202,16 +155,18 @@
     ))
   }
 
-  let contact_block = {
+  let contact-block = if contact-items.len() > 0 {
     let spaced = ()
-    for (i, item) in contact_items.enumerate() {
+    for (i, item) in contact-items.enumerate() {
       if i > 0 { spaced.push([|]) }
       spaced.push(item)
     }
     stack(dir: ltr, spacing: space-contact-stack, ..spaced)
+  } else {
+    none
   }
 
-  let detail_block = {
+  let detail-block = {
     let extra-rows = if type(details) == array {
       details
     } else if type(details) == dictionary {
@@ -236,13 +191,14 @@
     }
   }
 
-  let name_display = {
-    let name_text = personal.at("name", default: "YOUR NAME")
+  let name-display = {
+    let raw-name = personal.at("name", default: none)
+    let name-text = if has-text(raw-name) { raw-name } else { "YOUR NAME" }
     let website = personal.at("website", default: none)
-    if website != none and website != "" {
-      link(ensure-https(website))[#text(size: font-name, weight: "bold")[#smallcaps(name_text)]]
+    if has-text(website) {
+      link(ensure-https(website))[#text(size: font-name, weight: "bold")[#smallcaps(name-text)]]
     } else {
-      text(size: font-name, weight: "bold")[#smallcaps(name_text)]
+      text(size: font-name, weight: "bold")[#smallcaps(name-text)]
     }
   }
 
@@ -262,16 +218,18 @@
         spacing: 5pt,
         align(center)[
           #set text(font: header-font)
-          #name_display
+          #name-display
         ],
-        align(center)[
-          #set text(size: font-contact, font: body-font)
-          #contact_block
-        ],
-        if detail_block != none {
+        if contact-block != none {
+          align(center)[
+            #set text(size: font-contact, font: body-font)
+            #contact-block
+          ]
+        },
+        if detail-block != none {
           align(center)[
             #set text(font: body-font)
-            #detail_block
+            #detail-block
           ]
         },
       ),
@@ -283,16 +241,18 @@
         spacing: 5pt,
         align(center)[
           #set text(font: header-font)
-          #name_display
+          #name-display
         ],
-        align(center)[
-          #set text(size: font-contact, font: body-font)
-          #contact_block
-        ],
-        if detail_block != none {
+        if contact-block != none {
+          align(center)[
+            #set text(size: font-contact, font: body-font)
+            #contact-block
+          ]
+        },
+        if detail-block != none {
           align(center)[
             #set text(font: body-font)
-            #detail_block
+            #detail-block
           ]
         },
       )
@@ -301,7 +261,7 @@
 
   v(4pt)
 
-  if summary != none and summary != "" and summary != [] {
+  if has-text(summary) {
     section("Summary")
     block(inset: (left: size-indent))[
       #set text(size: font-item)
@@ -313,7 +273,7 @@
     section("Experience")
     for exp in experience {
       subheading(exp.company, exp.at("location", default: ""), exp.role, exp.at("date", default: ""))
-      list_items(exp.at("items", default: ()))
+      list-items(exp.at("items", default: ()))
     }
   }
 
@@ -327,13 +287,13 @@
   if projects != none and projects.len() > 0 {
     section("Projects")
     for proj in projects {
-      project_item(
+      project-item(
         proj.title,
         proj.at("tech", default: none),
         proj.at("date", default: ""),
         url: proj.at("url", default: none),
       )
-      list_items(proj.at("items", default: ()))
+      list-items(proj.at("items", default: ()))
     }
   }
 

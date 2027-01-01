@@ -26,7 +26,7 @@
 
 // --- Renderer (single source of truth) ---
 #let icon(name, size: 10pt, baseline: 1.5pt, color: black) = {
-  let path = _icons.at(name)
+  let path = if type(name) == str { _icons.at(name, default: _icons.id) } else { _icons.id }
   let fill-hex = if type(color) == str { color } else { color.to-hex() }
 
   box(
