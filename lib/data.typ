@@ -3,7 +3,7 @@
   name: "AJMAL BASHEER",
   title: "Software Engineer — Mobile & Backend",
   location: "Bengaluru, Karnataka",
-  phone: "+91 9496444520",
+  phone: "+966 56 316 3536",
   email: "ajmalbuv@gmail.com",
   linkedin: "linkedin.com/in/ajmalbuv",
   github: "github.com/ajmalbuv",
