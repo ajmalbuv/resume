@@ -59,6 +59,7 @@
     if c.has("body") { return content-to-str(c.body) }
     ""
   }
+  let has-text(x) = content-to-str(x).trim() != ""
   let normalize-languages(langs) = {
     if langs == none { return () }
     let out = ()
@@ -211,16 +212,23 @@
   }
 
   let detail_block = {
-    let parts = ()
-    for d in details {
-      if type(d) == dictionary {
-        let lbl = d.at("label", default: "")
-        let val = d.at("value", default: "")
-        if lbl != "" and val != none and str(val).trim() != "" {
-          parts.push([#text(weight: "medium")[#lbl:] #val])
-        }
-      }
+    let extra-rows = if type(details) == array {
+      details
+    } else if type(details) == dictionary {
+      details.pairs().map(((k, v)) => (label: k, value: v))
+    } else {
+      ()
     }
+    let rows = (
+      (label: "Location", value: personal.at("location", default: none)),
+      ..extra-rows,
+    )
+    let parts = rows
+      .filter(r => type(r) == dictionary and has-text(r.at("value", default: none)))
+      .map(r => {
+        let lbl = r.at("label", default: none)
+        if has-text(lbl) { [#text(weight: "medium")[#lbl:] #r.value] } else { [#r.value] }
+      })
     if parts.len() > 0 {
       text(size: font-contact - 0.8pt, fill: rgb("#555555"))[#parts.join([#h(6pt)|#h(6pt)])]
     } else {

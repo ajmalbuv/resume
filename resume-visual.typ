@@ -71,6 +71,7 @@
   if c.has("body") { return content-to-str(c.body) }
   ""
 }
+#let has-text(x) = content-to-str(x).trim() != ""
 
 #let to-title-case(s) = {
   s
@@ -114,14 +115,14 @@
 
   for (k, lbl, ic) in known-keys {
     let val = personal-dict.at(k, default: none)
-    if val != none and str(val).trim() != "" and lbl not in seen {
-      out.push((label: lbl, value: str(val).trim(), icon: ic))
-      seen.push(lbl)
+    if has-text(val) and lower(lbl) not in seen {
+      out.push((label: lbl, value: val, icon: ic))
+      seen.push(lower(lbl))
     }
   }
 
   let infer-icon(lbl) = {
-    let l = lower(str(lbl))
+    let l = lower(content-to-str(lbl))
     if "birth" in l or "dob" in l { "calendar" } else if "passport" in l { "passport" } else if (
       "licen" in l or "driving" in l
     ) { "license" } else if "nation" in l or "citizen" in l or "country" in l { "globe" } else { "id" }
@@ -132,18 +133,18 @@
     let parsed = ()
     if type(src) == dictionary {
       for (k, v) in src {
-        if v != none and str(v).trim() != "" {
-          parsed.push((label: str(k), value: str(v).trim(), icon: infer-icon(k)))
+        if has-text(k) and has-text(v) {
+          parsed.push((label: k, value: v, icon: infer-icon(k)))
         }
       }
     } else if type(src) == array {
       for item in src {
         if type(item) == dictionary {
-          let lbl = item.at("label", default: "")
-          let val = item.at("value", default: "")
+          let lbl = item.at("label", default: none)
+          let val = item.at("value", default: none)
           let ic = item.at("icon", default: infer-icon(lbl))
-          if lbl != "" and val != none and str(val).trim() != "" {
-            parsed.push((label: str(lbl), value: str(val).trim(), icon: ic))
+          if has-text(lbl) and has-text(val) {
+            parsed.push((label: lbl, value: val, icon: ic))
           }
         }
       }
@@ -152,9 +153,10 @@
   }
 
   for entry in parse-source(data-details) + parse-source(extra-details) {
-    if entry.label not in seen {
+    let key = lower(content-to-str(entry.label).trim())
+    if key not in seen {
       out.push(entry)
-      seen.push(entry.label)
+      seen.push(key)
     }
   }
 
@@ -537,8 +539,6 @@
             ],
           )
         ]
-
-        // Crisp Terminal Cap at Bottom of Rail (Signature Suhail Touch)
         #let term-r = 1.9pt
         #place(
           bottom + left,
