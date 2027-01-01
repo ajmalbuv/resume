@@ -2,7 +2,7 @@
 #let personal = (
   name: "AJMAL BASHEER",
   title: "Software Engineer — Mobile & Backend",
-  location: "Bengaluru, Karnataka",
+  location: "Jeddah, Saudi Arabia",
   phone: "+966 56 316 3536",
   email: "ajmalbuv@gmail.com",
   linkedin: "linkedin.com/in/ajmalbuv",
@@ -99,9 +99,9 @@
 // Leave empty `()` to hide this section automatically.
 #let details = (
   // (label: "Date of Birth", value: "DD MMM YYYY", icon: "calendar"),
-  // (label: "Nationality", value: "Indian", icon: "globe"),
+  (label: "Nationality", value: "Indian", icon: "globe"),
   // (label: "Driving License", value: "KL-XX-XXXXXXXXXXX", icon: "license"),
   // (label: "Passport No.", value: "X0000000", icon: "passport"),
-  // (label: "Visa Status", value: "Employment Visa", icon: "id"),
+  (label: "Visa Status", value: "Valid Transferable Iqama", icon: "id"),
 )
 

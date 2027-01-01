@@ -9,6 +9,7 @@
   projects: (),
   skills: (),
   languages: (),
+  details: (),
   photo: none,
   body-font: "Roboto",
   header-font: "Montserrat",
@@ -209,6 +210,24 @@
     stack(dir: ltr, spacing: space-contact-stack, ..spaced)
   }
 
+  let detail_block = {
+    let parts = ()
+    for d in details {
+      if type(d) == dictionary {
+        let lbl = d.at("label", default: "")
+        let val = d.at("value", default: "")
+        if lbl != "" and val != none and str(val).trim() != "" {
+          parts.push([#text(weight: "medium")[#lbl:] #val])
+        }
+      }
+    }
+    if parts.len() > 0 {
+      text(size: font-contact - 0.8pt, fill: rgb("#555555"))[#parts.join([#h(6pt)|#h(6pt)])]
+    } else {
+      none
+    }
+  }
+
   let name_display = {
     let name_text = personal.at("name", default: "YOUR NAME")
     let website = personal.at("website", default: none)
@@ -241,6 +260,12 @@
           #set text(size: font-contact, font: body-font)
           #contact_block
         ],
+        if detail_block != none {
+          align(center)[
+            #set text(font: body-font)
+            #detail_block
+          ]
+        },
       ),
     )
   } else {
@@ -256,6 +281,12 @@
           #set text(size: font-contact, font: body-font)
           #contact_block
         ],
+        if detail_block != none {
+          align(center)[
+            #set text(font: body-font)
+            #detail_block
+          ]
+        },
       )
     ]
   }
